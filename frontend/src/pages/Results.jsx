@@ -80,8 +80,9 @@ export default function Results() {
           className="input text-xs w-40"
           value={`${sort}_${order}`}
           onChange={(e) => {
-            const [s, o] = e.target.value.split('_');
-            setSort(s);
+            const parts = e.target.value.split('_');
+            const o = parts.pop();
+            setSort(parts.join('_'));
             setOrder(o);
           }}
         >

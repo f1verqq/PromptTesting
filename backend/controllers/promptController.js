@@ -2,7 +2,7 @@ const { pool } = require('../db/connection');
 
 const list = async (req, res, next) => {
   try {
-    const { search, tag } = req.query;
+    const { search } = req.query;
     let query = 'SELECT * FROM prompts';
     const params = [];
 
@@ -79,7 +79,7 @@ const duplicate = async (req, res, next) => {
     const { rows: newRows } = await pool.query(
       `INSERT INTO prompts (name, description, system_prompt, user_template, tags)
        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [`${src.name} (copy)`, src.description, src.system_prompt, src.user_template, src.tags]
+      [`${src.name} (copy)`, src.description, src.system_prompt, src.user_template, JSON.stringify(src.tags || [])]
     );
     res.status(201).json(newRows[0]);
   } catch (err) {

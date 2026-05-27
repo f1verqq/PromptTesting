@@ -105,7 +105,7 @@ const stream = async (req, res, next) => {
 // GET /api/tests
 const list = async (req, res, next) => {
   try {
-    const { prompt_id, search, sort = 'created_at', order = 'desc', limit = 50, offset = 0 } = req.query;
+    const { prompt_id, search, model, sort = 'created_at', order = 'desc', limit = 50, offset = 0 } = req.query;
     const params = [];
     const conditions = [];
 
@@ -114,6 +114,7 @@ const list = async (req, res, next) => {
       params.push(`%${search}%`);
       conditions.push(`(t.input_text ILIKE $${params.length} OR t.output ILIKE $${params.length})`);
     }
+    if (model) { params.push(model); conditions.push(`t.model = $${params.length}`); }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const safeSort = ['created_at', 'latency_ms', 'quality_score', 'cost_estimate'].includes(sort) ? sort : 'created_at';
@@ -276,7 +277,12 @@ const exportCsv = async (req, res, next) => {
        ORDER BY t.created_at DESC`
     );
 
-    const headers = Object.keys(rows[0] || {});
+    if (!rows.length) {
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename="test-results.csv"');
+      return res.send('');
+    }
+    const headers = Object.keys(rows[0]);
     const csv = [
       headers.join(','),
       ...rows.map((r) => headers.map((h) => JSON.stringify(r[h] ?? '')).join(',')),
